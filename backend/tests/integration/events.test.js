@@ -216,5 +216,57 @@ describe('Events API', () => {
       expect(byVenue.body.events).toHaveLength(1);
       expect(byVenue.body.events[0].eventCode).toBe('EVT-S2');
     });
+
+    it('filters upcoming events by category and date range', async () => {
+      const userToken = await registerUserAndGetToken(false);
+
+      await Event.create([
+        {
+          eventCode: 'EVT-D1',
+          name: 'Derby Match',
+          venue: 'Stadium',
+          category: 'sports',
+          dateTime: futureDate(2),
+          ticketPrice: 50,
+          seatsAvailable: 100,
+        },
+        {
+          eventCode: 'EVT-D2',
+          name: 'Play Finale',
+          venue: 'Royal Theatre',
+          category: 'theatre',
+          dateTime: futureDate(10),
+          ticketPrice: 80,
+          seatsAvailable: 50,
+        },
+        {
+          eventCode: 'EVT-D3',
+          name: 'Summer Match',
+          venue: 'Arena',
+          category: 'sports',
+          dateTime: futureDate(20),
+          ticketPrice: 70,
+          seatsAvailable: 90,
+        },
+      ]);
+
+      const byCategory = await request(app)
+        .get('/api/events/search?category=theatre')
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(byCategory.status).toBe(200);
+      expect(byCategory.body.events).toHaveLength(1);
+      expect(byCategory.body.events[0].eventCode).toBe('EVT-D2');
+
+      const byDateRange = await request(app)
+        .get(
+          `/api/events/search?startDate=${encodeURIComponent(
+            futureDate(5)
+          )}&endDate=${encodeURIComponent(futureDate(15))}`
+        )
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(byDateRange.status).toBe(200);
+      expect(byDateRange.body.events).toHaveLength(1);
+      expect(byDateRange.body.events[0].eventCode).toBe('EVT-D2');
+    });
   });
 });
