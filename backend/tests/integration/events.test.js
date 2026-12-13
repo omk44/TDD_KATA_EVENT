@@ -352,5 +352,37 @@ describe('Events API', () => {
 
       expect(res.status).toBe(404);
     });
+
+    it('rejects updating eventCode to a code already used by another event', async () => {
+      const adminToken = await registerUserAndGetToken(true);
+      const [evtA, evtB] = await Event.create([
+        {
+          eventCode: 'EVT-A',
+          name: 'Event A',
+          venue: 'Hall A',
+          category: 'concert',
+          dateTime: futureDate(3),
+          ticketPrice: 30,
+          seatsAvailable: 50,
+        },
+        {
+          eventCode: 'EVT-B',
+          name: 'Event B',
+          venue: 'Hall B',
+          category: 'theatre',
+          dateTime: futureDate(4),
+          ticketPrice: 40,
+          seatsAvailable: 50,
+        },
+      ]);
+
+      const res = await request(app)
+        .put(`/api/events/${evtB._id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ eventCode: evtA.eventCode });
+
+      expect(res.status).toBe(409);
+      expect(res.body.error).toMatch(/event code already exists/i);
+    });
   });
 });
