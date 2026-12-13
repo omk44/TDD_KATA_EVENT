@@ -115,6 +115,17 @@ async function updateEvent(eventId, payload) {
     throw new AppError('Event not found', 404);
   }
 
+  if (payload.eventCode) {
+    const normalizedCode = String(payload.eventCode).trim().toUpperCase();
+    const conflict = await Event.findOne({
+      eventCode: normalizedCode,
+      _id: { $ne: eventId },
+    });
+    if (conflict) {
+      throw new AppError('Event code already exists', 409);
+    }
+  }
+
   Object.assign(event, payload);
   await event.save();
   return event;
