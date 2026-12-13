@@ -48,4 +48,15 @@ const createEvent = asyncHandler(async (req, res) => {
   res.status(201).json({ event });
 });
 
-module.exports = { createEvent, validateEventFields };
+/**
+ * Lists all upcoming events ordered chronologically.
+ * Admins may pass ?includePast=true to also inspect past events.
+ */
+const getUpcomingEvents = asyncHandler(async (req, res) => {
+  const includePast = req.query.includePast === 'true' && req.user.role === 'admin';
+  const filter = includePast ? {} : { dateTime: { $gt: new Date() } };
+  const events = await Event.find(filter).sort({ dateTime: 1 });
+  res.status(200).json({ events });
+});
+
+module.exports = { createEvent, getUpcomingEvents, validateEventFields };
