@@ -43,4 +43,14 @@ const bookEvent = asyncHandler(async (req, res) => {
   res.status(201).json({ booking });
 });
 
-module.exports = { bookEvent };
+/**
+ * Lists bookings belonging to the authenticated user.
+ */
+const getMyBookings = asyncHandler(async (req, res) => {
+  const bookings = await Booking.find({ user: req.user._id })
+    .populate('event')
+    .sort({ bookedAt: -1 });
+  res.status(200).json({ bookings });
+});
+
+module.exports = { bookEvent, getMyBookings };
