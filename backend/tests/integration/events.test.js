@@ -385,4 +385,42 @@ describe('Events API', () => {
       expect(res.body.error).toMatch(/event code already exists/i);
     });
   });
+
+  describe('DELETE /api/events/:id', () => {
+    it('allows admin to delete an event and rejects non-admin with 403', async () => {
+      const adminToken = await registerUserAndGetToken(true);
+      const userToken = await registerUserAndGetToken(false);
+
+      const event = await Event.create({
+        eventCode: 'EVT-DEL',
+        name: 'Delete Me',
+        venue: 'Nowhere',
+        category: 'theatre',
+        dateTime: futureDate(6),
+        ticketPrice: 20,
+        seatsAvailable: 10,
+      });
+
+      const forbidden = await request(app)
+        .delete(`/api/events/${event._id}`)
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(forbidden.status).toBe(403);
+
+      const deleted = await request(app)
+        .delete(`/api/events/${event._id}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(deleted.status).toBe(200);
+
+      const found = await Event.findById(event._id);
+      expect(found).toBeNull();
+    });
+
+    it('returns 404 when deleting a non-existent event', async () => {
+      const adminToken = await registerUserAndGetToken(true);
+      const res = await request(app)
+        .delete('/api/events/507f1f77bcf86cd799439011')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(res.status).toBe(404);
+    });
+  });
 });
