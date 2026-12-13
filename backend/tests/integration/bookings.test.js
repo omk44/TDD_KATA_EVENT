@@ -84,5 +84,29 @@ describe('Bookings API', () => {
       const unchanged = await Event.findById(event._id);
       expect(unchanged.seatsAvailable).toBe(12);
     });
+
+    it('rejects bookings exceeding seatsAvailable without changing seats', async () => {
+      const { token } = await registerUserAndGetAuth('overbook');
+      const event = await Event.create({
+        eventCode: 'EVT-BK3',
+        name: 'Small Room Talk',
+        venue: 'Studio',
+        category: 'conference',
+        dateTime: futureDate(4),
+        ticketPrice: 25,
+        seatsAvailable: 3,
+      });
+
+      const res = await request(app)
+        .post(`/api/events/${event._id}/book`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ tickets: 5 });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatch(/not enough seats/i);
+
+      const unchanged = await Event.findById(event._id);
+      expect(unchanged.seatsAvailable).toBe(3);
+    });
   });
 });
