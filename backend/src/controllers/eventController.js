@@ -64,10 +64,10 @@ function escapeRegex(text) {
 }
 
 /**
- * Searches upcoming events by name, venue, category, and date range.
+ * Searches upcoming events by name, venue, category, date range, and price range.
  */
 const searchEvents = asyncHandler(async (req, res) => {
-  const { name, venue, category, startDate, endDate } = req.query;
+  const { name, venue, category, startDate, endDate, minPrice, maxPrice } = req.query;
   const now = new Date();
   const filter = { dateTime: { $gt: now } };
 
@@ -93,6 +93,18 @@ const searchEvents = asyncHandler(async (req, res) => {
         end.setUTCHours(23, 59, 59, 999);
       }
       filter.dateTime.$lte = end;
+    }
+  }
+  if (minPrice !== undefined && minPrice !== '') {
+    const min = Number(minPrice);
+    if (!Number.isNaN(min)) {
+      filter.ticketPrice = { ...filter.ticketPrice, $gte: min };
+    }
+  }
+  if (maxPrice !== undefined && maxPrice !== '') {
+    const max = Number(maxPrice);
+    if (!Number.isNaN(max)) {
+      filter.ticketPrice = { ...filter.ticketPrice, $lte: max };
     }
   }
 
