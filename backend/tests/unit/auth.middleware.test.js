@@ -1,6 +1,6 @@
 const User = require('../../src/models/User');
 const { signToken } = require('../../src/utils/jwt');
-const { authenticate } = require('../../src/middleware/authMiddleware');
+const { authenticate, requireAdmin } = require('../../src/middleware/authMiddleware');
 
 describe('Auth Middleware - authenticate', () => {
   it('calls next with 401 error when Authorization header is missing', async () => {
@@ -40,5 +40,27 @@ describe('Auth Middleware - authenticate', () => {
     expect(next).toHaveBeenCalledWith();
     expect(req.user).toBeDefined();
     expect(req.user.email).toBe('authuser@example.com');
+  });
+});
+
+describe('Auth Middleware - requireAdmin', () => {
+  it('calls next with 403 error for non-admin users', () => {
+    const req = { user: { role: 'user' } };
+    const next = jest.fn();
+
+    requireAdmin(req, {}, next);
+
+    expect(next).toHaveBeenCalledTimes(1);
+    const err = next.mock.calls[0][0];
+    expect(err.statusCode).toBe(403);
+  });
+
+  it('calls next without error for admin users', () => {
+    const req = { user: { role: 'admin' } };
+    const next = jest.fn();
+
+    requireAdmin(req, {}, next);
+
+    expect(next).toHaveBeenCalledWith();
   });
 });
