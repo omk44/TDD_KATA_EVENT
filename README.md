@@ -2,6 +2,8 @@
 
 A full-stack **Event Ticket Booking System** built with the **MERN stack** (**MongoDB**, **Express.js**, **React + Tailwind CSS**, **Node.js**) following strict **Test-Driven Development (TDD Red → Green → Refactor)**, SOLID architecture, and modern web accessibility practices.
 
+**Live Application (Vercel):** https://tdd-kata-event.vercel.app
+
 ---
 
 ## Table of Contents
