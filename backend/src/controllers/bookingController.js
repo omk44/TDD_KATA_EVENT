@@ -53,4 +53,25 @@ const getMyBookings = asyncHandler(async (req, res) => {
   res.status(200).json({ bookings });
 });
 
-module.exports = { bookEvent, getMyBookings };
+/**
+ * Cancels a confirmed booking and restores tickets to the event.
+ */
+const cancelBooking = asyncHandler(async (req, res) => {
+  const booking = await Booking.findById(req.params.id).populate('event');
+  if (!booking) {
+    throw new AppError('Booking not found', 404);
+  }
+
+  booking.status = 'cancelled';
+  await booking.save();
+
+  if (booking.event) {
+    await Event.findByIdAndUpdate(booking.event._id, {
+      $inc: { seatsAvailable: booking.tickets },
+    });
+  }
+
+  res.status(200).json({ booking });
+});
+
+module.exports = { bookEvent, getMyBookings, cancelBooking };
