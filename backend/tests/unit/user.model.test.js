@@ -10,6 +10,7 @@ describe('User Model', () => {
 
     expect(user.role).toBe('user');
     expect(user.password).not.toBe('Password123!');
+    expect(user.toJSON().password).toBeUndefined();
     expect(await user.comparePassword('Password123!')).toBe(true);
     expect(await user.comparePassword('WrongPassword')).toBe(false);
   });
