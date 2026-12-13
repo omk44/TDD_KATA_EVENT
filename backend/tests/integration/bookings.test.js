@@ -206,5 +206,96 @@ describe('Bookings API', () => {
       const refreshedEvent = await Event.findById(event._id);
       expect(refreshedEvent.seatsAvailable).toBe(10);
     });
+
+    it('rejects cancelling another user booking with 403', async () => {
+      const owner = await registerUserAndGetAuth('owner');
+      const stranger = await registerUserAndGetAuth('stranger');
+      const event = await Event.create({
+        eventCode: 'EVT-CAN2',
+        name: 'Private Show',
+        venue: 'Club',
+        category: 'concert',
+        dateTime: futureDate(6),
+        ticketPrice: 50,
+        seatsAvailable: 10,
+      });
+
+      const bookRes = await request(app)
+        .post(`/api/events/${event._id}/book`)
+        .set('Authorization', `Bearer ${owner.token}`)
+        .send({ tickets: 2 });
+
+      const cancelRes = await request(app)
+        .post(`/api/bookings/${bookRes.body.booking._id}/cancel`)
+        .set('Authorization', `Bearer ${stranger.token}`);
+
+      expect(cancelRes.status).toBe(403);
+      const refreshedEvent = await Event.findById(event._id);
+      expect(refreshedEvent.seatsAvailable).toBe(8);
+    });
+
+    it('rejects cancelling the same booking twice', async () => {
+      const owner = await registerUserAndGetAuth('double');
+      const event = await Event.create({
+        eventCode: 'EVT-CAN3',
+        name: 'Double Cancel Test',
+        venue: 'Hall',
+        category: 'theatre',
+        dateTime: futureDate(4),
+        ticketPrice: 40,
+        seatsAvailable: 10,
+      });
+
+      const bookRes = await request(app)
+        .post(`/api/events/${event._id}/book`)
+        .set('Authorization', `Bearer ${owner.token}`)
+        .send({ tickets: 3 });
+
+      const bookingId = bookRes.body.booking._id;
+
+      await request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set('Authorization', `Bearer ${owner.token}`);
+
+      const secondCancel = await request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set('Authorization', `Bearer ${owner.token}`);
+
+      expect(secondCancel.status).toBe(400);
+      expect(secondCancel.body.error).toMatch(/already cancelled/i);
+
+      const refreshedEvent = await Event.findById(event._id);
+      expect(refreshedEvent.seatsAvailable).toBe(10);
+    });
+
+    it('rejects cancelling a booking after the event has already started', async () => {
+      const owner = await registerUserAndGetAuth('late');
+      const event = await Event.create({
+        eventCode: 'EVT-CAN4',
+        name: 'Soon Starting Show',
+        venue: 'Arena',
+        category: 'sports',
+        dateTime: futureDate(3),
+        ticketPrice: 70,
+        seatsAvailable: 15,
+      });
+
+      const bookRes = await request(app)
+        .post(`/api/events/${event._id}/book`)
+        .set('Authorization', `Bearer ${owner.token}`)
+        .send({ tickets: 2 });
+
+      // Simulate event time already started
+      await Event.findByIdAndUpdate(event._id, {
+        dateTime: new Date(Date.now() - 60000),
+      });
+
+      const cancelRes = await request(app)
+        .post(`/api/bookings/${bookRes.body.booking._id}/cancel`)
+        .set('Authorization', `Bearer ${owner.token}`);
+
+      expect(cancelRes.status).toBe(400);
+      expect(cancelRes.body.error).toMatch(/already started/i);
+    });
   });
 });
