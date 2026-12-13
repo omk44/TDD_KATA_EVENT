@@ -423,4 +423,59 @@ describe('Events API', () => {
       expect(res.status).toBe(404);
     });
   });
+
+  describe('POST /api/events/:id/add-seats', () => {
+    it('allows admin to add seats and rejects non-admin with 403', async () => {
+      const adminToken = await registerUserAndGetToken(true);
+      const userToken = await registerUserAndGetToken(false);
+
+      const event = await Event.create({
+        eventCode: 'EVT-SEAT',
+        name: 'Seat Expansion Show',
+        venue: 'Arena',
+        category: 'concert',
+        dateTime: futureDate(5),
+        ticketPrice: 50,
+        seatsAvailable: 20,
+      });
+
+      const forbidden = await request(app)
+        .post(`/api/events/${event._id}/add-seats`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ seats: 50 });
+      expect(forbidden.status).toBe(403);
+
+      const res = await request(app)
+        .post(`/api/events/${event._id}/add-seats`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ seats: 50 });
+
+      expect(res.status).toBe(200);
+      expect(res.body.event.seatsAvailable).toBe(70);
+    });
+
+    it('rejects non-positive or non-integer seat counts', async () => {
+      const adminToken = await registerUserAndGetToken(true);
+      const event = await Event.create({
+        eventCode: 'EVT-SEAT2',
+        name: 'Seat Validation Show',
+        venue: 'Arena',
+        category: 'sports',
+        dateTime: futureDate(5),
+        ticketPrice: 40,
+        seatsAvailable: 30,
+      });
+
+      for (const badSeats of [0, -10, 5.5, 'ten']) {
+        const res = await request(app)
+          .post(`/api/events/${event._id}/add-seats`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ seats: badSeats });
+        expect(res.status).toBe(400);
+      }
+
+      const unchanged = await Event.findById(event._id);
+      expect(unchanged.seatsAvailable).toBe(30);
+    });
+  });
 });
