@@ -1,11 +1,12 @@
 const express = require('express');
-const { createEvent, getUpcomingEvents } = require('../controllers/eventController');
+const { createEvent, getUpcomingEvents, searchEvents } = require('../controllers/eventController');
 const { authenticate, requireAdmin } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
 router.use(authenticate);
 router.get('/', getUpcomingEvents);
+router.get('/search', searchEvents);
 router.post('/', requireAdmin, createEvent);
 
 module.exports = router;

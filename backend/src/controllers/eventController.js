@@ -59,4 +59,26 @@ const getUpcomingEvents = asyncHandler(async (req, res) => {
   res.status(200).json({ events });
 });
 
-module.exports = { createEvent, getUpcomingEvents, validateEventFields };
+function escapeRegex(text) {
+  return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Searches upcoming events by name and venue.
+ */
+const searchEvents = asyncHandler(async (req, res) => {
+  const { name, venue } = req.query;
+  const filter = { dateTime: { $gt: new Date() } };
+
+  if (name) {
+    filter.name = { $regex: escapeRegex(name.trim()), $options: 'i' };
+  }
+  if (venue) {
+    filter.venue = { $regex: escapeRegex(venue.trim()), $options: 'i' };
+  }
+
+  const events = await Event.find(filter).sort({ dateTime: 1 });
+  res.status(200).json({ events });
+});
+
+module.exports = { createEvent, getUpcomingEvents, searchEvents, validateEventFields };
