@@ -133,4 +133,46 @@ describe('Bookings API', () => {
       expect(unchanged.seatsAvailable).toBe(20);
     });
   });
+
+  describe('GET /api/bookings/me', () => {
+    it('rejects unauthenticated requests with 401', async () => {
+      const res = await request(app).get('/api/bookings/me');
+      expect(res.status).toBe(401);
+    });
+
+    it('returns only the logged-in user bookings populated with event details', async () => {
+      const userA = await registerUserAndGetAuth('alice');
+      const userB = await registerUserAndGetAuth('bob');
+
+      const event = await Event.create({
+        eventCode: 'EVT-MYBK',
+        name: 'Tech Expo',
+        venue: 'Hall 1',
+        category: 'conference',
+        dateTime: futureDate(8),
+        ticketPrice: 100,
+        seatsAvailable: 50,
+      });
+
+      await request(app)
+        .post(`/api/events/${event._id}/book`)
+        .set('Authorization', `Bearer ${userA.token}`)
+        .send({ tickets: 2 });
+
+      await request(app)
+        .post(`/api/events/${event._id}/book`)
+        .set('Authorization', `Bearer ${userB.token}`)
+        .send({ tickets: 1 });
+
+      const res = await request(app)
+        .get('/api/bookings/me')
+        .set('Authorization', `Bearer ${userA.token}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.bookings).toHaveLength(1);
+      expect(res.body.bookings[0].tickets).toBe(2);
+      expect(res.body.bookings[0].totalPrice).toBe(200);
+      expect(res.body.bookings[0].event.name).toBe('Tech Expo');
+    });
+  });
 });
