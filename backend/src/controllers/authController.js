@@ -30,4 +30,29 @@ const register = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { register };
+/**
+ * Authenticates an existing user and issues a JWT token.
+ */
+const login = asyncHandler(async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    throw new AppError('Email and password are required', 400);
+  }
+
+  const normalizedEmail = String(email).trim().toLowerCase();
+  const user = await User.findOne({ email: normalizedEmail });
+
+  if (!user || !(await user.comparePassword(password))) {
+    throw new AppError('Invalid email or password', 401);
+  }
+
+  const token = signToken({ id: user._id.toString(), role: user.role });
+
+  res.status(200).json({
+    user,
+    token,
+  });
+});
+
+module.exports = { register, login };
