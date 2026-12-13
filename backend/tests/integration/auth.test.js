@@ -109,4 +109,27 @@ describe('Auth API', () => {
       expect(res.status).toBe(400);
     });
   });
+
+  describe('GET /api/auth/me', () => {
+    it('returns the logged-in user profile when authenticated', async () => {
+      const registerRes = await request(app).post('/api/auth/register').send({
+        name: 'Profile User',
+        email: 'profile@example.com',
+        password: 'Password123!',
+      });
+
+      const res = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${registerRes.body.token}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.user.email).toBe('profile@example.com');
+      expect(res.body.user.password).toBeUndefined();
+    });
+
+    it('rejects unauthenticated requests with 401', async () => {
+      const res = await request(app).get('/api/auth/me');
+      expect(res.status).toBe(401);
+    });
+  });
 });
