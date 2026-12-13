@@ -176,4 +176,45 @@ describe('Events API', () => {
       expect(res.body.events.map((e) => e.eventCode)).toEqual(['EVT-SOON', 'EVT-LATER']);
     });
   });
+
+  describe('GET /api/events/search', () => {
+    it('filters upcoming events by name and venue case-insensitively', async () => {
+      const userToken = await registerUserAndGetToken(false);
+
+      await Event.create([
+        {
+          eventCode: 'EVT-S1',
+          name: 'Jazz Night Gala',
+          venue: 'Blue Note Club',
+          category: 'concert',
+          dateTime: futureDate(3),
+          ticketPrice: 60,
+          seatsAvailable: 40,
+        },
+        {
+          eventCode: 'EVT-S2',
+          name: 'AI Developers Conf',
+          venue: 'Metro Tech Center',
+          category: 'conference',
+          dateTime: futureDate(6),
+          ticketPrice: 150,
+          seatsAvailable: 120,
+        },
+      ]);
+
+      const byName = await request(app)
+        .get('/api/events/search?name=jazz')
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(byName.status).toBe(200);
+      expect(byName.body.events).toHaveLength(1);
+      expect(byName.body.events[0].eventCode).toBe('EVT-S1');
+
+      const byVenue = await request(app)
+        .get('/api/events/search?venue=metro')
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(byVenue.status).toBe(200);
+      expect(byVenue.body.events).toHaveLength(1);
+      expect(byVenue.body.events[0].eventCode).toBe('EVT-S2');
+    });
+  });
 });
