@@ -108,5 +108,29 @@ describe('Bookings API', () => {
       const unchanged = await Event.findById(event._id);
       expect(unchanged.seatsAvailable).toBe(3);
     });
+
+    it('rejects bookings for events that have already started or passed', async () => {
+      const { token } = await registerUserAndGetAuth('pastbuyer');
+      const pastEvent = await Event.create({
+        eventCode: 'EVT-PASTBK',
+        name: 'Yesterday Concert',
+        venue: 'Old Hall',
+        category: 'concert',
+        dateTime: new Date(Date.now() - 3600000),
+        ticketPrice: 50,
+        seatsAvailable: 20,
+      });
+
+      const res = await request(app)
+        .post(`/api/events/${pastEvent._id}/book`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ tickets: 2 });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatch(/past|already started/i);
+
+      const unchanged = await Event.findById(pastEvent._id);
+      expect(unchanged.seatsAvailable).toBe(20);
+    });
   });
 });
