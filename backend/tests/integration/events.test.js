@@ -268,5 +268,47 @@ describe('Events API', () => {
       expect(byDateRange.body.events).toHaveLength(1);
       expect(byDateRange.body.events[0].eventCode).toBe('EVT-D2');
     });
+
+    it('filters upcoming events by minPrice and maxPrice', async () => {
+      const userToken = await registerUserAndGetToken(false);
+
+      await Event.create([
+        {
+          eventCode: 'EVT-P1',
+          name: 'Budget Show',
+          venue: 'Club',
+          category: 'concert',
+          dateTime: futureDate(3),
+          ticketPrice: 15,
+          seatsAvailable: 50,
+        },
+        {
+          eventCode: 'EVT-P2',
+          name: 'Mid Tier Conf',
+          venue: 'Expo',
+          category: 'conference',
+          dateTime: futureDate(4),
+          ticketPrice: 75,
+          seatsAvailable: 100,
+        },
+        {
+          eventCode: 'EVT-P3',
+          name: 'VIP Gala',
+          venue: 'Grand Hall',
+          category: 'theatre',
+          dateTime: futureDate(5),
+          ticketPrice: 250,
+          seatsAvailable: 20,
+        },
+      ]);
+
+      const res = await request(app)
+        .get('/api/events/search?minPrice=50&maxPrice=100')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.events).toHaveLength(1);
+      expect(res.body.events[0].eventCode).toBe('EVT-P2');
+    });
   });
 });
