@@ -1,5 +1,6 @@
 const request = require('supertest');
 const app = require('../../src/app');
+const Event = require('../../src/models/Event');
 
 async function registerUserAndGetToken(isAdmin = false) {
   const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -124,6 +125,55 @@ describe('Events API', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ ...base, eventCode: 'EVT-BAD3', ticketPrice: -1 });
       expect(badPrice.status).toBe(400);
+    });
+  });
+
+  describe('GET /api/events', () => {
+    it('rejects unauthenticated requests with 401', async () => {
+      const res = await request(app).get('/api/events');
+      expect(res.status).toBe(401);
+    });
+
+    it('returns all upcoming events sorted by dateTime and excludes past events', async () => {
+      const userToken = await registerUserAndGetToken(false);
+
+      await Event.create([
+        {
+          eventCode: 'EVT-PAST',
+          name: 'Past Show',
+          venue: 'Old Theater',
+          category: 'theatre',
+          dateTime: new Date(Date.now() - 86400000),
+          ticketPrice: 30,
+          seatsAvailable: 20,
+        },
+        {
+          eventCode: 'EVT-LATER',
+          name: 'Later Concert',
+          venue: 'Main Arena',
+          category: 'concert',
+          dateTime: futureDate(10),
+          ticketPrice: 75,
+          seatsAvailable: 100,
+        },
+        {
+          eventCode: 'EVT-SOON',
+          name: 'Soon Match',
+          venue: 'City Stadium',
+          category: 'sports',
+          dateTime: futureDate(2),
+          ticketPrice: 45,
+          seatsAvailable: 50,
+        },
+      ]);
+
+      const res = await request(app)
+        .get('/api/events')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.events).toHaveLength(2);
+      expect(res.body.events.map((e) => e.eventCode)).toEqual(['EVT-SOON', 'EVT-LATER']);
     });
   });
 });
