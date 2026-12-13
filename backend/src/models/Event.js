@@ -9,6 +9,7 @@ const eventSchema = new mongoose.Schema(
       required: [true, 'Event code is required'],
       unique: true,
       trim: true,
+      uppercase: true,
     },
     name: {
       type: String,
@@ -23,6 +24,8 @@ const eventSchema = new mongoose.Schema(
     category: {
       type: String,
       required: [true, 'Category is required'],
+      lowercase: true,
+      trim: true,
       enum: {
         values: EVENT_CATEGORIES,
         message: `Category must be one of: ${EVENT_CATEGORIES.join(', ')}`,

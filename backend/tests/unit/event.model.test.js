@@ -36,4 +36,15 @@ describe('Event Model', () => {
       Event.create({ ...validPayload, eventCode: 'EVT-104', category: 'hackathon' })
     ).rejects.toThrow();
   });
+
+  it('normalizes eventCode to uppercase and category to lowercase', async () => {
+    const event = await Event.create({
+      ...validPayload,
+      eventCode: ' evt-200 ',
+      category: 'Concert',
+    });
+
+    expect(event.eventCode).toBe('EVT-200');
+    expect(event.category).toBe('concert');
+  });
 });
