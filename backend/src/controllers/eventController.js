@@ -34,4 +34,12 @@ const updateEvent = asyncHandler(async (req, res) => {
   res.status(200).json({ event });
 });
 
-module.exports = { createEvent, getUpcomingEvents, searchEvents, updateEvent };
+/**
+ * Deletes an event by ID (Admin only).
+ */
+const deleteEvent = asyncHandler(async (req, res) => {
+  await eventService.deleteEvent(req.params.id);
+  res.status(200).json({ message: 'Event deleted successfully' });
+});
+
+module.exports = { createEvent, getUpcomingEvents, searchEvents, updateEvent, deleteEvent };

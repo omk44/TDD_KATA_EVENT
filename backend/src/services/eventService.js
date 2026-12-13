@@ -131,6 +131,14 @@ async function updateEvent(eventId, payload) {
   return event;
 }
 
+async function deleteEvent(eventId) {
+  const event = await Event.findByIdAndDelete(eventId);
+  if (!event) {
+    throw new AppError('Event not found', 404);
+  }
+  return event;
+}
+
 module.exports = {
   validateEventFields,
   buildSearchFilter,
@@ -138,4 +146,5 @@ module.exports = {
   listUpcomingEvents,
   searchUpcomingEvents,
   updateEvent,
+  deleteEvent,
 };
