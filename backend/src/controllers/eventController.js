@@ -26,4 +26,12 @@ const searchEvents = asyncHandler(async (req, res) => {
   res.status(200).json({ events });
 });
 
-module.exports = { createEvent, getUpcomingEvents, searchEvents };
+/**
+ * Updates an existing event (Admin only).
+ */
+const updateEvent = asyncHandler(async (req, res) => {
+  const event = await eventService.updateEvent(req.params.id, req.body);
+  res.status(200).json({ event });
+});
+
+module.exports = { createEvent, getUpcomingEvents, searchEvents, updateEvent };

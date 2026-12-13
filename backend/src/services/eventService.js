@@ -107,10 +107,24 @@ async function searchUpcomingEvents(query) {
   return Event.find(filter).sort({ dateTime: 1 });
 }
 
+async function updateEvent(eventId, payload) {
+  validateEventFields(payload, true);
+
+  const event = await Event.findById(eventId);
+  if (!event) {
+    throw new AppError('Event not found', 404);
+  }
+
+  Object.assign(event, payload);
+  await event.save();
+  return event;
+}
+
 module.exports = {
   validateEventFields,
   buildSearchFilter,
   createEvent,
   listUpcomingEvents,
   searchUpcomingEvents,
+  updateEvent,
 };
