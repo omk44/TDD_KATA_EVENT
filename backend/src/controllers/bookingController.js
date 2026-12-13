@@ -62,14 +62,24 @@ const cancelBooking = asyncHandler(async (req, res) => {
     throw new AppError('Booking not found', 404);
   }
 
+  if (booking.user.toString() !== req.user._id.toString()) {
+    throw new AppError('You can only cancel your own bookings', 403);
+  }
+
+  if (booking.status === 'cancelled') {
+    throw new AppError('Booking is already cancelled', 400);
+  }
+
+  if (!booking.event || new Date(booking.event.dateTime) <= new Date()) {
+    throw new AppError('Cannot cancel booking after the event has already started', 400);
+  }
+
   booking.status = 'cancelled';
   await booking.save();
 
-  if (booking.event) {
-    await Event.findByIdAndUpdate(booking.event._id, {
-      $inc: { seatsAvailable: booking.tickets },
-    });
-  }
+  await Event.findByIdAndUpdate(booking.event._id, {
+    $inc: { seatsAvailable: booking.tickets },
+  });
 
   res.status(200).json({ booking });
 });
