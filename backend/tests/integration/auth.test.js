@@ -60,4 +60,53 @@ describe('Auth API', () => {
       expect(res.body.user.role).toBe('admin');
     });
   });
+
+  describe('POST /api/auth/login', () => {
+    beforeEach(async () => {
+      await request(app).post('/api/auth/register').send({
+        name: 'John Smith',
+        email: 'john@example.com',
+        password: 'SecretPassword1',
+      });
+    });
+
+    it('logs in with valid credentials and returns JWT token', async () => {
+      const res = await request(app).post('/api/auth/login').send({
+        email: 'john@example.com',
+        password: 'SecretPassword1',
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body.token).toBeDefined();
+      expect(res.body.user.email).toBe('john@example.com');
+      expect(res.body.user.password).toBeUndefined();
+    });
+
+    it('rejects incorrect password with 401', async () => {
+      const res = await request(app).post('/api/auth/login').send({
+        email: 'john@example.com',
+        password: 'WrongPassword',
+      });
+
+      expect(res.status).toBe(401);
+      expect(res.body.error).toMatch(/invalid/i);
+    });
+
+    it('rejects unknown email with 401', async () => {
+      const res = await request(app).post('/api/auth/login').send({
+        email: 'missing@example.com',
+        password: 'SecretPassword1',
+      });
+
+      expect(res.status).toBe(401);
+    });
+
+    it('rejects missing email or password with 400', async () => {
+      const res = await request(app).post('/api/auth/login').send({
+        email: 'john@example.com',
+      });
+
+      expect(res.status).toBe(400);
+    });
+  });
 });
