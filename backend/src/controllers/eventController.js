@@ -42,4 +42,19 @@ const deleteEvent = asyncHandler(async (req, res) => {
   res.status(200).json({ message: 'Event deleted successfully' });
 });
 
-module.exports = { createEvent, getUpcomingEvents, searchEvents, updateEvent, deleteEvent };
+/**
+ * Adds extra seats to an existing event (Admin only).
+ */
+const addSeats = asyncHandler(async (req, res) => {
+  const event = await eventService.addSeats(req.params.id, req.body.seats);
+  res.status(200).json({ event });
+});
+
+module.exports = {
+  createEvent,
+  getUpcomingEvents,
+  searchEvents,
+  updateEvent,
+  deleteEvent,
+  addSeats,
+};

@@ -139,6 +139,24 @@ async function deleteEvent(eventId) {
   return event;
 }
 
+async function addSeats(eventId, seats) {
+  if (typeof seats !== 'number' || !Number.isInteger(seats) || seats < 1) {
+    throw new AppError('Seats must be a whole number of at least 1', 400);
+  }
+
+  const event = await Event.findByIdAndUpdate(
+    eventId,
+    { $inc: { seatsAvailable: seats } },
+    { new: true }
+  );
+
+  if (!event) {
+    throw new AppError('Event not found', 404);
+  }
+
+  return event;
+}
+
 module.exports = {
   validateEventFields,
   buildSearchFilter,
@@ -147,4 +165,5 @@ module.exports = {
   searchUpcomingEvents,
   updateEvent,
   deleteEvent,
+  addSeats,
 };
