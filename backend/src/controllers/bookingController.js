@@ -17,14 +17,21 @@ const bookEvent = asyncHandler(async (req, res) => {
     throw new AppError('Event not found', 404);
   }
 
-  event.seatsAvailable -= tickets;
-  await event.save();
+  const updatedEvent = await Event.findOneAndUpdate(
+    { _id: event._id, seatsAvailable: { $gte: tickets } },
+    { $inc: { seatsAvailable: -tickets } },
+    { new: true }
+  );
+
+  if (!updatedEvent) {
+    throw new AppError('Not enough seats available', 400);
+  }
 
   const booking = await Booking.create({
     user: req.user._id,
-    event: event._id,
+    event: updatedEvent._id,
     tickets,
-    totalPrice: event.ticketPrice * tickets,
+    totalPrice: updatedEvent.ticketPrice * tickets,
     bookedAt: new Date(),
     status: 'confirmed',
   });
