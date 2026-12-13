@@ -7,6 +7,7 @@ const {
   deleteEvent,
   addSeats,
 } = require('../controllers/eventController');
+const { bookEvent } = require('../controllers/bookingController');
 const { authenticate, requireAdmin } = require('../middleware/authMiddleware');
 
 const router = express.Router();
@@ -18,5 +19,6 @@ router.post('/', requireAdmin, createEvent);
 router.put('/:id', requireAdmin, updateEvent);
 router.delete('/:id', requireAdmin, deleteEvent);
 router.post('/:id/add-seats', requireAdmin, addSeats);
+router.post('/:id/book', bookEvent);
 
 module.exports = router;
