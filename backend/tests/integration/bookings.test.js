@@ -175,4 +175,36 @@ describe('Bookings API', () => {
       expect(res.body.bookings[0].event.name).toBe('Tech Expo');
     });
   });
+
+  describe('POST /api/bookings/:id/cancel', () => {
+    it('cancels a booking before event start and restores seats to the event', async () => {
+      const { token } = await registerUserAndGetAuth('canceller');
+      const event = await Event.create({
+        eventCode: 'EVT-CAN1',
+        name: 'Cancelable Concert',
+        venue: 'Grand Arena',
+        category: 'concert',
+        dateTime: futureDate(6),
+        ticketPrice: 60,
+        seatsAvailable: 10,
+      });
+
+      const bookRes = await request(app)
+        .post(`/api/events/${event._id}/book`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ tickets: 4 });
+
+      const bookingId = bookRes.body.booking._id;
+
+      const cancelRes = await request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set('Authorization', `Bearer ${token}`);
+
+      expect(cancelRes.status).toBe(200);
+      expect(cancelRes.body.booking.status).toBe('cancelled');
+
+      const refreshedEvent = await Event.findById(event._id);
+      expect(refreshedEvent.seatsAvailable).toBe(10);
+    });
+  });
 });
