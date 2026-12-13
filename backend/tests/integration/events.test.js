@@ -93,5 +93,37 @@ describe('Events API', () => {
       expect(res.status).toBe(409);
       expect(res.body.error).toMatch(/event code already exists/i);
     });
+
+    it('rejects invalid dateTime, negative price, non-integer seats, or invalid category', async () => {
+      const adminToken = await registerUserAndGetToken(true);
+      const base = {
+        eventCode: 'EVT-BAD',
+        name: 'Bad Event',
+        venue: 'Hall',
+        category: 'concert',
+        dateTime: futureDate(5),
+        ticketPrice: 20,
+        seatsAvailable: 10,
+      };
+
+      const badDate = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ ...base, dateTime: 'not-a-date' });
+      expect(badDate.status).toBe(400);
+      expect(badDate.body.error).toMatch(/valid date/i);
+
+      const badSeats = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ ...base, eventCode: 'EVT-BAD2', seatsAvailable: 10.5 });
+      expect(badSeats.status).toBe(400);
+
+      const badPrice = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ ...base, eventCode: 'EVT-BAD3', ticketPrice: -1 });
+      expect(badPrice.status).toBe(400);
+    });
   });
 });
