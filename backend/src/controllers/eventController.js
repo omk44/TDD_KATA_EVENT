@@ -64,17 +64,36 @@ function escapeRegex(text) {
 }
 
 /**
- * Searches upcoming events by name and venue.
+ * Searches upcoming events by name, venue, category, and date range.
  */
 const searchEvents = asyncHandler(async (req, res) => {
-  const { name, venue } = req.query;
-  const filter = { dateTime: { $gt: new Date() } };
+  const { name, venue, category, startDate, endDate } = req.query;
+  const now = new Date();
+  const filter = { dateTime: { $gt: now } };
 
   if (name) {
     filter.name = { $regex: escapeRegex(name.trim()), $options: 'i' };
   }
   if (venue) {
     filter.venue = { $regex: escapeRegex(venue.trim()), $options: 'i' };
+  }
+  if (category) {
+    filter.category = String(category).trim().toLowerCase();
+  }
+  if (startDate) {
+    const start = new Date(startDate);
+    if (!Number.isNaN(start.getTime())) {
+      filter.dateTime.$gte = start > now ? start : now;
+    }
+  }
+  if (endDate) {
+    const end = new Date(endDate);
+    if (!Number.isNaN(end.getTime())) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(endDate).trim())) {
+        end.setUTCHours(23, 59, 59, 999);
+      }
+      filter.dateTime.$lte = end;
+    }
   }
 
   const events = await Event.find(filter).sort({ dateTime: 1 });
