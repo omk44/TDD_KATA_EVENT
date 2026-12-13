@@ -41,5 +41,57 @@ describe('Events API', () => {
 
       expect(res.status).toBe(403);
     });
+
+    it('creates an event when requested by an admin', async () => {
+      const adminToken = await registerUserAndGetToken(true);
+      const res = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          eventCode: 'EVT-101',
+          name: 'Tech Summit 2027',
+          venue: 'Convention Center',
+          category: 'conference',
+          dateTime: futureDate(10),
+          ticketPrice: 120,
+          seatsAvailable: 200,
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.event).toMatchObject({
+        eventCode: 'EVT-101',
+        name: 'Tech Summit 2027',
+        venue: 'Convention Center',
+        category: 'conference',
+        ticketPrice: 120,
+        seatsAvailable: 200,
+      });
+    });
+
+    it('rejects duplicate eventCode with 409 and clear error message', async () => {
+      const adminToken = await registerUserAndGetToken(true);
+      const payload = {
+        eventCode: 'EVT-DUP',
+        name: 'First Concert',
+        venue: 'Arena One',
+        category: 'concert',
+        dateTime: futureDate(7),
+        ticketPrice: 55,
+        seatsAvailable: 100,
+      };
+
+      await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(payload);
+
+      const res = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ ...payload, eventCode: 'evt-dup', name: 'Second Concert' });
+
+      expect(res.status).toBe(409);
+      expect(res.body.error).toMatch(/event code already exists/i);
+    });
   });
 });
