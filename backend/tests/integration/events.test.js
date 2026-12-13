@@ -311,4 +311,46 @@ describe('Events API', () => {
       expect(res.body.events[0].eventCode).toBe('EVT-P2');
     });
   });
+
+  describe('PUT /api/events/:id', () => {
+    it('allows admin to update event details and rejects non-admin with 403', async () => {
+      const adminToken = await registerUserAndGetToken(true);
+      const userToken = await registerUserAndGetToken(false);
+
+      const event = await Event.create({
+        eventCode: 'EVT-UPD1',
+        name: 'Original Name',
+        venue: 'Old Venue',
+        category: 'concert',
+        dateTime: futureDate(5),
+        ticketPrice: 40,
+        seatsAvailable: 60,
+      });
+
+      const forbidden = await request(app)
+        .put(`/api/events/${event._id}`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ name: 'Hacked' });
+      expect(forbidden.status).toBe(403);
+
+      const updated = await request(app)
+        .put(`/api/events/${event._id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ name: 'Updated Show', ticketPrice: 55, eventCode: 'EVT-UPD1' });
+
+      expect(updated.status).toBe(200);
+      expect(updated.body.event.name).toBe('Updated Show');
+      expect(updated.body.event.ticketPrice).toBe(55);
+    });
+
+    it('returns 404 when updating a non-existent event', async () => {
+      const adminToken = await registerUserAndGetToken(true);
+      const res = await request(app)
+        .put('/api/events/507f1f77bcf86cd799439011')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ name: 'Missing' });
+
+      expect(res.status).toBe(404);
+    });
+  });
 });
