@@ -22,7 +22,7 @@ describe('LoginPage', () => {
     );
 
     const emailInput = screen.getByLabelText(/email/i);
-    const passwordInput = screen.getByLabelText(/^password$/i);
+    const passwordInput = screen.getByLabelText(/^password/i);
 
     expect(emailInput).toHaveAttribute('autocomplete', 'username');
     expect(passwordInput).toHaveAttribute('autocomplete', 'current-password');
@@ -48,7 +48,7 @@ describe('LoginPage', () => {
     );
 
     await user.type(screen.getByLabelText(/email/i), 'bad@example.com');
-    await user.type(screen.getByLabelText(/^password$/i), 'wrong');
+    await user.type(screen.getByLabelText(/^password/i), 'wrong');
     await user.click(screen.getByRole('button', { name: /sign in/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
