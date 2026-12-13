@@ -8,6 +8,10 @@ const asyncHandler = require('../utils/asyncHandler');
  */
 const bookEvent = asyncHandler(async (req, res) => {
   const { tickets } = req.body;
+  if (typeof tickets !== 'number' || !Number.isInteger(tickets) || tickets < 1) {
+    throw new AppError('Tickets must be a whole number of at least 1', 400);
+  }
+
   const event = await Event.findById(req.params.id);
   if (!event) {
     throw new AppError('Event not found', 404);
