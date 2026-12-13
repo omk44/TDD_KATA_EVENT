@@ -58,5 +58,31 @@ describe('Bookings API', () => {
       const updatedEvent = await Event.findById(event._id);
       expect(updatedEvent.seatsAvailable).toBe(8);
     });
+
+    it('rejects 0, negative, float, or non-numeric ticket counts without altering seats', async () => {
+      const { token } = await registerUserAndGetAuth('badcount');
+      const event = await Event.create({
+        eventCode: 'EVT-BK2',
+        name: 'Validation Show',
+        venue: 'City Arena',
+        category: 'theatre',
+        dateTime: futureDate(4),
+        ticketPrice: 30,
+        seatsAvailable: 12,
+      });
+
+      for (const badTickets of [0, -2, 1.5, 'two', null]) {
+        const res = await request(app)
+          .post(`/api/events/${event._id}/book`)
+          .set('Authorization', `Bearer ${token}`)
+          .send({ tickets: badTickets });
+
+        expect(res.status).toBe(400);
+        expect(res.body.error).toMatch(/whole number/i);
+      }
+
+      const unchanged = await Event.findById(event._id);
+      expect(unchanged.seatsAvailable).toBe(12);
+    });
   });
 });
