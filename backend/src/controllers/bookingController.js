@@ -17,6 +17,10 @@ const bookEvent = asyncHandler(async (req, res) => {
     throw new AppError('Event not found', 404);
   }
 
+  if (new Date(event.dateTime) <= new Date()) {
+    throw new AppError('Cannot book tickets for a past or already started event', 400);
+  }
+
   const updatedEvent = await Event.findOneAndUpdate(
     { _id: event._id, seatsAvailable: { $gte: tickets } },
     { $inc: { seatsAvailable: -tickets } },
