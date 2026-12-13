@@ -17,4 +17,11 @@ const login = asyncHandler(async (req, res) => {
   res.status(200).json(result);
 });
 
-module.exports = { register, login };
+/**
+ * Returns the currently authenticated user's profile.
+ */
+const getMe = asyncHandler(async (req, res) => {
+  res.status(200).json({ user: req.user });
+});
+
+module.exports = { register, login, getMe };
