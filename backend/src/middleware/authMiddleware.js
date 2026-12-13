@@ -27,4 +27,14 @@ async function authenticate(req, res, next) {
   }
 }
 
-module.exports = { authenticate };
+/**
+ * Restricts route access to users with the admin role.
+ */
+function requireAdmin(req, res, next) {
+  if (!req.user || req.user.role !== 'admin') {
+    return next(new AppError('Admin privileges required', 403));
+  }
+  return next();
+}
+
+module.exports = { authenticate, requireAdmin };
